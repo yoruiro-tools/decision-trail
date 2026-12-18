@@ -1,0 +1,1 @@
+{"dependencies":{"@forge/api":"^8.0.0"},"name":"decision-trail","private":true,"scripts":{"test":"node --test test/*.test.js"},"type":"module","version":"0.1.0"}

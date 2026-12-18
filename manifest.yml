@@ -1,0 +1,59 @@
+modules:
+  rovo:agent:
+    - key: decision-trail-agent
+      name: Decision Trail
+      description: Traces why a spec or feature was decided, with evidence links from Jira and Confluence.
+      prompt: >
+        You are Decision Trail. When a user asks why something was decided,
+        call find-decision-evidence (or explain-issue-decision for an issue key)
+        and answer only from the returned evidence, citing each source link.
+        If the evidence is thin or contradictory, say so plainly and name what
+        is missing instead of guessing.
+      conversationStarters:
+        - Why did we decide this spec?
+        - What was rejected for this feature, and why?
+        - Trace the decision behind PAY-142
+      actions:
+        - find-decision-evidence
+        - explain-issue-decision
+  action:
+    - key: find-decision-evidence
+      name: Find decision evidence
+      function: findDecisionEvidence
+      actionVerb: GET
+      description: >
+        Searches Jira issues, comments, and Confluence pages for decision
+        evidence about a topic and returns a ranked trail with source links.
+      inputs:
+        query:
+          title: Query
+          type: string
+          required: true
+          description: Topic, feature name, or keyword whose decision history is wanted
+    - key: explain-issue-decision
+      name: Explain issue decision
+      function: explainIssueDecision
+      actionVerb: GET
+      description: Traces the decision history behind one Jira issue key.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: Jira issue key such as PAY-142
+  function:
+    - key: findDecisionEvidence
+      handler: index.findDecisionEvidence
+    - key: explainIssueDecision
+      handler: index.explainIssueDecision
+permissions:
+  scopes:
+    - read:jira-work
+    - search:confluence
+    - read:confluence-content.all
+app:
+  runtime:
+    name: nodejs24.x
+  # Replace with the app id that `forge create` writes once the Atlassian
+  # account is unblocked. Do not deploy with this placeholder.
+  id: <your app id>
