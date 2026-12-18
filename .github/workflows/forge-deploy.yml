@@ -1,0 +1,64 @@
+name: Forge deploy (Decision Trail)
+
+# Manual run only. The Atlassian token lives in GitHub Actions secrets
+# (FORGE_EMAIL / FORGE_API_TOKEN) and never appears in code, chat, or logs.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
+      FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install Forge CLI
+        run: npm install --global @forge/cli@16
+
+      - name: Register app (first run only, while manifest id is a placeholder)
+        run: |
+          if grep -q '<your app id>' manifest.yml; then
+            forge register "Decision Trail" --non-interactive --accept-terms
+          else
+            echo "App id already present, skipping register."
+          fi
+
+      - name: Commit the registered app id back
+        run: |
+          if ! git diff --quiet manifest.yml; then
+            git config user.name "github-actions"
+            git config user.email "github-actions@github.com"
+            git add manifest.yml
+            git commit -m "Register Forge app id"
+            git push
+          fi
+
+      - name: Provision demo site (ok if it already exists)
+        continue-on-error: true
+        run: forge site provision --non-interactive
+
+      - name: Install app dependencies
+        run: npm install
+
+      - name: Deploy to development
+        run: forge deploy --environment development --non-interactive
+
+      - name: Install on demo site (Jira)
+        continue-on-error: true
+        run: forge install --demo-site --product Jira --environment development --confirm-scopes --non-interactive
+
+      - name: Install on demo site (Confluence)
+        continue-on-error: true
+        run: forge install --demo-site --product Confluence --environment development --confirm-scopes --non-interactive
+
+      - name: Deploy to production (for the sharing/installation link)
+        run: forge deploy --environment production --non-interactive
